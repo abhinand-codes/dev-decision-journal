@@ -4,10 +4,10 @@
 
 **Log engineering decisions with a confidence score, review them later, and measure how well-calibrated your judgment really is.**
 
+[![Tests](https://github.com/abhinand-codes/dev-decision-journal/actions/workflows/tests.yml/badge.svg)](https://github.com/abhinand-codes/dev-decision-journal/actions/workflows/tests.yml)
 ![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=flat-square&logo=php&logoColor=white)
 ![Sanctum](https://img.shields.io/badge/Auth-Sanctum-2C5364?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-PHPUnit-4FC08D?style=flat-square)
 
 </div>
 
@@ -57,7 +57,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 php artisan migrate
 php artisan serve
-php artisan test            # decision API, calibration and scheduler tests
+php artisan test            # decision API, calibration and scheduler tests (CI: PHP 8.2, 8.3, 8.4)
 ```
 
 To run the scheduler locally: `php artisan schedule:work`.
