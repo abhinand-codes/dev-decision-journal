@@ -1,59 +1,63 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# Dev Decision Journal
 
-## About Laravel
+**Log engineering decisions with a confidence score, review them later, and measure how well-calibrated your judgment really is.**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=flat-square&logo=php&logoColor=white)
+![Sanctum](https://img.shields.io/badge/Auth-Sanctum-2C5364?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-PHPUnit-4FC08D?style=flat-square)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+</div>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## The idea
 
-## Learning Laravel
+Record a decision, the option you chose, and how confident you are (0–100). On the review date, mark whether it worked out. The API then compares your **stated confidence** with your **actual accuracy** and tells you whether you tend to be overconfident or underconfident.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Features
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Decision lifecycle:** `pending → awaiting_review → due → overdue → reviewed`. A scheduled command (`decisions:mark-awaiting-review`, daily at 00:05) moves decisions forward once their review date arrives.
+- **Calibration scoring:** `CalibrationService` buckets reviews by confidence (0–9, 10–19, …) and reports accuracy and bias per bucket, plus overall accuracy, average confidence, and an overconfident/underconfident verdict. It needs at least 5 reviews to report.
+- **Structured decisions:** context, options, assumptions, and tags. Assumptions are checked individually at review time.
+- **Per-user data:** Sanctum token auth and a `DecisionPolicy` so users only ever see their own decisions.
+- **Layered code:** Controller → Service → Repository (behind interfaces), with Form Requests and API Resources.
 
-## Laravel Sponsors
+## API
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/register`, `/api/login` | Get an API token |
+| `GET/POST/PUT/DELETE` | `/api/decisions` | CRUD for decisions |
+| `POST` | `/api/decisions/{id}/review` | Record the outcome of a decision |
+| `GET` | `/api/calibration` | Your calibration report |
+| `GET` | `/api/tags` | Tags in use |
 
-### Premium Partners
+Example calibration response:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```json
+{
+  "total_reviews": 12,
+  "overall_accuracy": 58.33,
+  "average_confidence": 74.5,
+  "overall_bias": -16.17,
+  "calibration_buckets": [
+    { "confidence_bucket": 70, "actual_accuracy": 50, "count": 6, "bias": -20 }
+  ],
+  "interpretation": "overconfident"
+}
+```
 
-## Contributing
+## Run locally
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone https://github.com/abhinand-codes/dev-decision-journal.git
+cd dev-decision-journal
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate
+php artisan serve
+php artisan test            # decision API, calibration and scheduler tests
+```
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+To run the scheduler locally: `php artisan schedule:work`.
